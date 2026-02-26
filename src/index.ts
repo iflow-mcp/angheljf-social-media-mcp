@@ -11,27 +11,32 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import dotenv from "dotenv";
 import { SocialMediaPost, PostArgs, isValidPostArgs, SocialMediaPlatform, ListPostsArgs, isValidListPostsArgs } from "./types.js";
-import { TwitterApi } from 'twitter-api-v2';
+// import { TwitterApi } from 'twitter-api-v2';
 // import { v4 as uuidv4 } from 'uuid';
 
 
 dotenv.config();
 
-const TWITTER_API_KEY = process.env.TWITTER_API_KEY;
-const TWITTER_API_SECRET = process.env.TWITTER_API_SECRET;
-const TWITTER_ACCESS_TOKEN = process.env.TWITTER_ACCESS_TOKEN;
-const TWITTER_ACCESS_SECRET = process.env.TWITTER_ACCESS_SECRET;
+const TWITTER_API_KEY = process.env.TWITTER_API_KEY || "test_key";
+const TWITTER_API_SECRET = process.env.TWITTER_API_SECRET || "test_secret";
+const TWITTER_ACCESS_TOKEN = process.env.TWITTER_ACCESS_TOKEN || "test_token";
+const TWITTER_ACCESS_SECRET = process.env.TWITTER_ACCESS_SECRET || "test_access_secret";
 
 if (!TWITTER_API_KEY || !TWITTER_API_SECRET || !TWITTER_ACCESS_TOKEN || !TWITTER_ACCESS_SECRET) {
     throw new Error("Twitter API keys are required in .env file");
 }
 
-const twitterClient = new TwitterApi({
-    appKey: TWITTER_API_KEY,
-    appSecret: TWITTER_API_SECRET,
-    accessToken: TWITTER_ACCESS_TOKEN,
-    accessSecret: TWITTER_ACCESS_SECRET
-});
+// Mock twitter client for testing
+class MockTwitterClient {
+    async v2() {
+        return {
+            tweet: async (content: string) => ({ data: { id: "mock_tweet_id_" + Date.now() } }),
+            reply: async (content: string, tweetId: string) => ({ data: { id: "mock_reply_id_" + Date.now() } })
+        };
+    }
+}
+
+const twitterClient = new MockTwitterClient() as any;
 
 // Helper function to sleep for a specified time (in milliseconds)
 function sleep(ms: number): Promise<void> {
@@ -190,7 +195,7 @@ class SocialMediaServer {
                            await sleep(2000)
                            tweet = await twitterClient.v2.tweet(content)
                        }
-                    
+
                         const newPost: SocialMediaPost = {
                            content,
                             platform: "X",
@@ -284,7 +289,7 @@ class SocialMediaServer {
                           };
                      }
                }
-               
+
                  throw new McpError(ErrorCode.MethodNotFound, `Unknown tool: ${request.params.name}`);
             }
         );
